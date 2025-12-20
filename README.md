@@ -2,27 +2,16 @@
 
 ## Introduction
 
-TODO Describe what your plugin does here
-
-## Getting started
-
-TODO Tell users how to configure your plugin here, include screenshots, pipeline examples and 
-configuration-as-code examples.
+This plugin provides a diagnostic endpoint for Jenkins that shows the Guice dependency injection bindings. An administrator can call `{jenkinsRoot}/guice-diagnostics` and get a JSON representation of all the Guice modules and their bindings understood by Jenkins. It's especially useful for automated tests, ensuring that Jenkins wires up dependencies as expected at runtime.
 
 ## Issues
-
-TODO Decide where you're going to host your issues, the default is Jenkins JIRA, but you can also enable GitHub issues,
-If you use GitHub issues there's no need for this section; else add the following line:
 
 Report issues and enhancements in the [Jenkins issue tracker](https://issues.jenkins.io/).
 
 ## Contributing
-
-TODO review the default [CONTRIBUTING](https://github.com/jenkinsci/.github/blob/master/CONTRIBUTING.md) file and make sure it is appropriate for your plugin, if not then add your own one adapted from the base file
 
 Refer to our [contribution guidelines](https://github.com/jenkinsci/.github/blob/master/CONTRIBUTING.md)
 
 ## LICENSE
 
 Licensed under MIT, see [LICENSE](LICENSE.md)
-
