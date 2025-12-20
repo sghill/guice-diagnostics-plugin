@@ -7,6 +7,7 @@ import hudson.ExtensionList;
 import hudson.model.RootAction;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import jenkins.model.Jenkins;
@@ -42,9 +43,11 @@ public class DiagnosticsRootAction implements RootAction {
 
         DiagnosticsData data = new DiagnosticsData(moduleInfos);
 
-        ObjectMapper mapper = new ObjectMapper();
-        rsp.setContentType("application/json");
-        rsp.getWriter().write(mapper.writeValueAsString(data));
+        rsp.setContentType("application/json; charset=utf-8");
+        try (OutputStream os = rsp.getOutputStream()) {
+            ObjectMapper mapper = new ObjectMapper();
+            mapper.writeValue(os, data);
+        }
     }
 
     private record ModuleInfo(String name) {}
