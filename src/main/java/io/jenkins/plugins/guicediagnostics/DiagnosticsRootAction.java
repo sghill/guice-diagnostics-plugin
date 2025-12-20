@@ -1,14 +1,14 @@
 package io.jenkins.plugins.guicediagnostics;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.google.inject.Module;
 import hudson.Extension;
 import hudson.ExtensionList;
 import hudson.model.RootAction;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import jenkins.model.Jenkins;
 import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
@@ -34,17 +34,20 @@ public class DiagnosticsRootAction implements RootAction {
     public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
         Jenkins.get().checkPermission(Jenkins.ADMINISTER);
 
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode root = mapper.createObjectNode();
-        ArrayNode modulesArray = root.putArray("modules");
-
         ExtensionList<Module> modules = ExtensionList.lookup(Module.class);
+        List<ModuleInfo> moduleInfos = new ArrayList<>();
         for (Module module : modules) {
-            ObjectNode moduleNode = modulesArray.addObject();
-            moduleNode.put("name", module.getClass().getName());
+            moduleInfos.add(new ModuleInfo(module.getClass().getName()));
         }
 
+        DiagnosticsData data = new DiagnosticsData(moduleInfos);
+
+        ObjectMapper mapper = new ObjectMapper();
         rsp.setContentType("application/json");
-        rsp.getWriter().write(mapper.writeValueAsString(root));
+        rsp.getWriter().write(mapper.writeValueAsString(data));
     }
+
+    private record ModuleInfo(String name) {}
+
+    private record DiagnosticsData(List<ModuleInfo> modules) {}
 }

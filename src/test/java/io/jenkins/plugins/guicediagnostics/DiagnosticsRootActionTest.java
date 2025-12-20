@@ -1,7 +1,7 @@
 package io.jenkins.plugins.guicediagnostics;
 
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.inject.AbstractModule;
 import org.htmlunit.Page;
@@ -19,12 +19,15 @@ class DiagnosticsRootActionTest {
     @Test
     void testGetGuiceDiagnostics(JenkinsRule r) throws Exception {
         JenkinsRule.WebClient wc = r.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+        wc.getOptions().setPrintContentOnFailingStatusCode(false);
         Page p = wc.goTo("guice-diagnostics", "application/json");
 
         String json = p.getWebResponse().getContentAsString();
 
-        assertTrue(json.contains("\"modules\":"), "JSON should contain 'modules' key");
-        assertTrue(json.contains(TestModule.class.getName()), "JSON should contain the TestModule class name");
+        assertThatJson(json).node("modules").isArray();
+        assertThatJson(json).inPath("modules").isArray().isNotEmpty();
+        assertThatJson(json).node("modules[0].name").isEqualTo(TestModule.class.getName());
         assertEquals("application/json", p.getWebResponse().getContentType());
     }
 }
