@@ -43,7 +43,8 @@ public class DiagnosticsRootAction implements RootAction {
 
         DiagnosticsData data = new DiagnosticsData(moduleInfos);
 
-        rsp.setContentType("application/json; charset=utf-8");
+        rsp.setContentType("application/json");
+        rsp.setCharacterEncoding("utf-8");
         try (OutputStream os = rsp.getOutputStream()) {
             ObjectMapper mapper = new ObjectMapper();
             mapper.writeValue(os, data);
