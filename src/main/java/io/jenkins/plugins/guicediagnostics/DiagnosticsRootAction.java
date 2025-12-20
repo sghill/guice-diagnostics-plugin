@@ -1,7 +1,12 @@
 package io.jenkins.plugins.guicediagnostics;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.inject.Binding;
+import com.google.inject.Injector;
 import com.google.inject.Module;
+import com.google.inject.spi.DefaultBindingScopingVisitor;
+import com.google.inject.spi.Element;
+import com.google.inject.spi.Elements;
 import hudson.Extension;
 import hudson.ExtensionList;
 import hudson.model.RootAction;
@@ -37,8 +42,34 @@ public class DiagnosticsRootAction implements RootAction {
 
         ExtensionList<Module> modules = ExtensionList.lookup(Module.class);
         List<ModuleInfo> moduleInfos = new ArrayList<>();
-        for (Module module : modules) {
-            moduleInfos.add(new ModuleInfo(module.getClass().getName()));
+        Injector injector = Jenkins.get().getInjector();
+        if (injector != null) {
+            for (Module module : modules) {
+                List<Element> elements = Elements.getElements(module);
+                List<BindingInfo> bindings = new ArrayList<>();
+                for (Element element : elements) {
+                    if (element instanceof Binding) {
+                        Binding<?> binding = (Binding<?>) element;
+                        String scope = binding.acceptScopingVisitor(new DefaultBindingScopingVisitor<>() {
+                            @Override
+                            public String visitScope(com.google.inject.Scope scope) {
+                                return scope.toString();
+                            }
+
+                            @Override
+                            public String visitScopeAnnotation(
+                                    Class<? extends java.lang.annotation.Annotation> scopeAnnotation) {
+                                return scopeAnnotation.getName();
+                            }
+                        });
+                        bindings.add(new BindingInfo(
+                                binding.getKey().toString(),
+                                scope,
+                                binding.getSource().toString()));
+                    }
+                }
+                moduleInfos.add(new ModuleInfo(module.getClass().getName(), bindings));
+            }
         }
 
         DiagnosticsData data = new DiagnosticsData(moduleInfos);
@@ -51,7 +82,9 @@ public class DiagnosticsRootAction implements RootAction {
         }
     }
 
-    private record ModuleInfo(String name) {}
+    private record BindingInfo(String key, String scope, String source) {}
+
+    private record ModuleInfo(String name, List<BindingInfo> bindings) {}
 
     private record DiagnosticsData(List<ModuleInfo> modules) {}
 }
