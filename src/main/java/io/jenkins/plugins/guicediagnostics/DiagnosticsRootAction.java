@@ -1,7 +1,11 @@
 package io.jenkins.plugins.guicediagnostics;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.inject.Binding;
+import com.google.inject.Injector;
 import com.google.inject.Module;
+import com.google.inject.spi.Element;
+import com.google.inject.spi.Elements;
 import hudson.Extension;
 import hudson.ExtensionList;
 import hudson.model.RootAction;
@@ -36,8 +40,18 @@ public class DiagnosticsRootAction implements RootAction {
 
         ExtensionList<Module> modules = ExtensionList.lookup(Module.class);
         List<ModuleInfo> moduleInfos = new ArrayList<>();
-        for (Module module : modules) {
-            moduleInfos.add(new ModuleInfo(module.getClass().getName()));
+        Injector injector = Jenkins.get().getInjector();
+        if (injector != null) {
+            for (Module module : modules) {
+                List<Element> elements = Elements.getElements(module);
+                List<String> bindings = new ArrayList<>();
+                for (Element element : elements) {
+                    if (element instanceof Binding) {
+                        bindings.add(element.toString());
+                    }
+                }
+                moduleInfos.add(new ModuleInfo(module.getClass().getName(), bindings));
+            }
         }
 
         DiagnosticsData data = new DiagnosticsData(moduleInfos);
@@ -47,7 +61,7 @@ public class DiagnosticsRootAction implements RootAction {
         rsp.getWriter().write(mapper.writeValueAsString(data));
     }
 
-    private record ModuleInfo(String name) {}
+    private record ModuleInfo(String name, List<String> bindings) {}
 
     private record DiagnosticsData(List<ModuleInfo> modules) {}
 }
