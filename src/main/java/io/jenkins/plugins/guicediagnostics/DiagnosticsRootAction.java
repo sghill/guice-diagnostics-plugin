@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.inject.Binding;
 import com.google.inject.Injector;
 import com.google.inject.Module;
+import com.google.inject.spi.DefaultBindingScopingVisitor;
 import com.google.inject.spi.Element;
 import com.google.inject.spi.Elements;
 import hudson.Extension;
@@ -44,10 +45,26 @@ public class DiagnosticsRootAction implements RootAction {
         if (injector != null) {
             for (Module module : modules) {
                 List<Element> elements = Elements.getElements(module);
-                List<String> bindings = new ArrayList<>();
+                List<BindingInfo> bindings = new ArrayList<>();
                 for (Element element : elements) {
                     if (element instanceof Binding) {
-                        bindings.add(element.toString());
+                        Binding<?> binding = (Binding<?>) element;
+                        String scope = binding.acceptScopingVisitor(new DefaultBindingScopingVisitor<>() {
+                            @Override
+                            public String visitScope(com.google.inject.Scope scope) {
+                                return scope.toString();
+                            }
+
+                            @Override
+                            public String visitScopeAnnotation(
+                                    Class<? extends java.lang.annotation.Annotation> scopeAnnotation) {
+                                return scopeAnnotation.getName();
+                            }
+                        });
+                        bindings.add(new BindingInfo(
+                                binding.getKey().toString(),
+                                scope,
+                                binding.getSource().toString()));
                     }
                 }
                 moduleInfos.add(new ModuleInfo(module.getClass().getName(), bindings));
@@ -61,7 +78,9 @@ public class DiagnosticsRootAction implements RootAction {
         rsp.getWriter().write(mapper.writeValueAsString(data));
     }
 
-    private record ModuleInfo(String name, List<String> bindings) {}
+    private record BindingInfo(String key, String scope, String source) {}
+
+    private record ModuleInfo(String name, List<BindingInfo> bindings) {}
 
     private record DiagnosticsData(List<ModuleInfo> modules) {}
 }
